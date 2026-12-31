@@ -1,0 +1,111 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Triage model governance</title>
+<meta name="claude:search" content="Prototype clinical triage decision-support website with MLOps governance. Enter vital signs to get a suggested triage level, approve or roll back model versions, watch monitoring and check a hash-chained audit log. Synthetic data only.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono&display=swap">
+<style>
+/* layout: header, warning strip, tabs, then one working panel */
+:root{--bg:#f3f6f7;--card:#fff;--fg:#142126;--mute:#56696f;--line:#d5dfe2;--acc:#0b6e74;--on:#fff;--ok:#18743f;--warn:#8a5a00;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1619;--card:#162226;--fg:#e4eef0;--mute:#98adb3;--line:#2a3b41;--acc:#4cc3c9;--on:#06181a;--ok:#5fd08b;--warn:#e8b34b;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1619;--card:#162226;--fg:#e4eef0;--mute:#98adb3;--line:#2a3b41;--acc:#4cc3c9;--on:#06181a;--ok:#5fd08b;--warn:#e8b34b;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:960px;margin:auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{margin:0;font-size:1.6rem}h2{font-size:1.05rem;margin:0 0 10px}p{margin:6px 0}
+.mute{color:var(--mute);font-size:.88rem}.mono{font:12px "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.notice{border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:8px 12px;margin:14px 0}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+button{font:inherit;font-weight:500;cursor:pointer;background:var(--acc);color:var(--on);border:1px solid var(--acc);border-radius:6px;padding:8px 14px}
+button.alt{background:transparent;color:var(--acc)}button:disabled{opacity:.45;cursor:not-allowed}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute)}
+nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.85rem;color:var(--mute)}
+input,select{width:100%;font:inherit;padding:7px 8px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.level{font-size:2rem;font-weight:700}.l0{color:var(--ok)}.l1{color:var(--warn)}.l2{color:var(--bad)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.pass{color:var(--ok)}.fail{color:var(--bad)}
+</style>
+<div class="wrap">
+<h1>Triage model governance</h1>
+<div class="mute" id="mode">Connecting…</div>
+<div class="notice">Academic prototype trained on synthetic data. Do not use it for real patients. Adults only.</div>
+<nav role="tablist"></nav>
+<main></main>
+</div>
+<script>
+const MODELS={"v1": {"mean": [46.824888888888886, 93.09044444444444, 19.084444444444443, 116.19155555555555, 95.37422222222222, 37.35346666666667, 3.660222222222222, 0.1517777777777778, 0.064], "scale": [17.120462172139348, 21.770286524481588, 5.9349419375819625, 18.090064056830947, 4.248759551727429, 0.9449510181309223, 2.4304311358631083, 0.35880535663590263, 0.24475293665245368], "coef": [[-0.5383680583888005, -2.5042222149559548, -3.5959926847738246, 0.42827747165702645, 3.4927423305560965, -1.5792717903110463, -1.5769579799599063, -0.5373421991538995, -0.9527099009049258], [0.042449428729590656, 0.5175161799356612, 0.5753288009239523, 0.39177804672218414, -0.6760738328763469, 0.561935390733754, 0.5487652677133243, -0.01917620253924455, 0.04688566953967391], [0.49591862965921024, 1.986706035020298, 3.020663883849872, -0.8200555183792084, -2.8166684976797525, 1.017336399577294, 1.0281927122465837, 0.5565184016931433, 0.9058242313652524]], "intercept": [-0.8752024122763088, 3.4352202139938677, -2.560017801717543], "gates": {"accuracy": {"value": 0.948, "limit": 0.85, "direction": "min", "passed": true}, "emergency_recall": {"value": 0.9625, "limit": 0.95, "direction": "min", "passed": true}, "under_triage_rate": {"value": 0.0153, "limit": 0.05, "direction": "max", "passed": true}, "subgroup_accuracy_gap": {"value": 0.005, "limit": 0.05, "direction": "max", "passed": true}}, "trained_by": "ml-engineer", "data": "c0c1853e6d7f", "model": "7ff3c72a77a8"}, "v2": {"mean": [46.824888888888886, 93.09044444444444, 19.084444444444443, 116.19155555555555, 95.37422222222222, 37.35346666666667, 3.660222222222222, 0.1517777777777778, 0.064], "scale": [17.120462172139348, 21.770286524481588, 5.9349419375819625, 18.090064056830947, 4.248759551727429, 0.9449510181309223, 2.4304311358631083, 0.35880535663590263, 0.24475293665245368], "coef": [[-0.4734372668652389, -2.1477798182715517, -2.969516716512694, 0.4187730220448134, 2.82107735140631, -1.362553347137944, -1.3761855750656118, -0.485327510568395, -0.6840142908072441], [0.022038535921682242, 0.4065423639841094, 0.38582193952133703, 0.35137740764862607, -0.4464243542907096, 0.4775301804693647, 0.4730614040871261, -0.022955663986884492, -0.05895371352042156], [0.45139873094355615, 1.7412374542874418, 2.5836947769913596, -0.7701504296934383, -2.3746529971155974, 0.8850231666685783, 0.9031241709784861, 0.5082831745552788, 0.7429680043276656]], "intercept": [-0.39244163781122254, 2.9483374757936187, -2.555895837982388], "gates": {"accuracy": {"value": 0.948, "limit": 0.85, "direction": "min", "passed": true}, "emergency_recall": {"value": 0.9625, "limit": 0.95, "direction": "min", "passed": true}, "under_triage_rate": {"value": 0.0167, "limit": 0.05, "direction": "max", "passed": true}, "subgroup_accuracy_gap": {"value": 0.0077, "limit": 0.05, "direction": "max", "passed": true}}, "trained_by": "ml-engineer", "data": "c0c1853e6d7f", "model": "affb16f3f8af"}, "v3": {"mean": [46.824888888888886, 93.09044444444444, 19.084444444444443, 116.19155555555555, 95.37422222222222, 37.35346666666667, 3.660222222222222, 0.1517777777777778, 0.064], "scale": [17.120462172139348, 21.770286524481588, 5.9349419375819625, 18.090064056830947, 4.248759551727429, 0.9449510181309223, 2.4304311358631083, 0.35880535663590263, 0.24475293665245368], "coef": [[-0.09132608857963177, -0.20222200755762104, -0.19094075106943867, 0.0734217450741077, 0.16613495046279012, -0.17859851428317608, -0.20130775117082225, -0.08750553144548441, -0.05002374428653989], [0.01036957143786335, 0.05240626217934112, 0.004732922985591087, 0.055574981875002594, 0.017532693242330987, 0.09654935628974236, 0.1107559658481808, -0.006663750420841543, -0.05869592102492951], [0.08095651714176841, 0.14981574537827996, 0.18620782808384756, -0.12899672694911024, -0.1836676437051211, 0.08204915799343376, 0.0905517853226414, 0.09416928186632596, 0.10871966531146939]], "intercept": [0.5063574473043614, 0.11907191554322326, -0.6254293628475998], "gates": {"accuracy": {"value": 0.9073, "limit": 0.85, "direction": "min", "passed": true}, "emergency_recall": {"value": 0.9352, "limit": 0.95, "direction": "min", "passed": false}, "under_triage_rate": {"value": 0.0653, "limit": 0.05, "direction": "max", "passed": false}, "subgroup_accuracy_gap": {"value": 0.0165, "limit": 0.05, "direction": "max", "passed": true}}, "trained_by": "ml-engineer", "data": "c0c1853e6d7f", "model": "47f08a00dc44"}};
+const LABELS=["Routine","Urgent","Emergency"];
+const FIELDS=[["age","Age (years)",18,110,45],["heart_rate","Heart rate (/min)",20,250,88],["resp_rate","Respiratory rate (/min)",4,70,18],["systolic_bp","Systolic BP (mmHg)",40,260,122],["spo2","SpO2 (%)",50,100,97],["temp_c","Temperature (°C)",30,43,37.1],["pain","Pain (0 to 10)",0,10,3],["chest_pain","Chest pain",0,1,0],["altered_consciousness","Altered consciousness",0,1,0]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let live=false,tab="Triage",result=null,message="",token="",form=Object.fromEntries(FIELDS.map(f=>[f[0],f[4]]));
+
+/* ---------- demo mode: the same governance rules, kept in this page's memory ---------- */
+const demo={status:{v1:"production",v2:"candidate",v3:"rejected"},history:[],preds:[],log:[],down:false};
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+let chain=Promise.resolve();
+function record(event,actor,details){return chain=chain.then(async()=>{const e={time:new Date().toISOString().slice(0,19)+"Z",event,actor,details,prev:demo.log.length?demo.log.at(-1).hash:"0".repeat(64)};e.hash=await sha(JSON.stringify(e));demo.log.push(e)})}
+function rules(p){const pick=list=>list.filter(r=>r[0]).map(r=>r[1]);
+ let r=pick([[p.spo2<90,"SpO2 below 90%"],[p.systolic_bp<90,"Systolic BP below 90"],[p.resp_rate>=30,"Respiratory rate 30 or more"],[p.heart_rate>=140||p.heart_rate<40,"Dangerous heart rate"],[p.altered_consciousness==1,"Altered consciousness"]]);
+ if(r.length)return[2,r];
+ r=pick([[p.spo2<94,"SpO2 below 94%"],[p.heart_rate>=110,"Heart rate 110 or more"],[p.resp_rate>=22,"Respiratory rate 22 or more"],[p.temp_c>=39||p.temp_c<35,"Abnormal temperature"],[p.chest_pain==1,"Chest pain"],[p.pain>=7,"Severe pain"]]);
+ return[r.length?1:0,r]}
+const production=()=>Object.keys(demo.status).find(v=>demo.status[v]==="production");
+async function demoPredict(p){let[level,reasons]=rules(p),version=demo.down?null:production(),confidence=null;
+ if(version){const m=MODELS[version];const x=FIELDS.map((f,i)=>(p[f[0]]-m.mean[i])/m.scale[i]);
+  const z=m.coef.map((c,k)=>c.reduce((s,w,i)=>s+w*x[i],m.intercept[k]));const max=Math.max(...z),e=z.map(v=>Math.exp(v-max)),sum=e.reduce((a,b)=>a+b);
+  const k=z.indexOf(max);confidence=e[k]/sum;level=Math.max(level,k)}
+ const out={level,label:LABELS[level],rule_reasons:reasons,model_version:version,confidence,fallback:!version,needs_review:!version||confidence<0.6};
+ demo.preds.push(out);await record("prediction","demo",{version,level,fallback:out.fallback});return out}
+
+/* ---------- one interface for both modes ---------- */
+async function api(path,body){const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json","X-Approver-Token":token},body:JSON.stringify(body)}:undefined);const j=await r.json();if(!r.ok)throw Error(typeof j.detail==="string"?j.detail:"Check the values entered");return j}
+async function getModels(){if(live){const r=await api("/api/models");return Object.entries(r.versions).map(([id,v])=>({id,status:v.status,trained_by:v.trained_by,gates:v.gates,data:v.lineage.data_sha256.slice(0,12),model:v.lineage.model_sha256.slice(0,12)}))}
+ return Object.entries(MODELS).map(([id,v])=>({...v,id,status:demo.status[id]}))}
+async function approve(id,name,note){if(live)return api(`/api/models/${id}/approve`,{name,note});
+ if(!name||!note)throw Error("Enter your name and a review note");
+ if(name.toLowerCase()===MODELS[id].trained_by.toLowerCase())throw Error("The person who trained a model cannot approve it");
+ const old=production();if(old){demo.status[old]="retired";demo.history.push(old)}demo.status[id]="production";await record("release_approved",name,{version:id,note})}
+async function rollback(name,note){if(live)return api("/api/rollback",{name,note});
+ if(!name||!note)throw Error("Enter your name and a reason");
+ if(!demo.history.length)throw Error("No earlier approved version to roll back to");
+ const bad=production(),prev=demo.history.pop();demo.status[bad]="rolled_back";demo.status[prev]="production";await record("rollback",name,{from:bad,to:prev,reason:note})}
+async function monitoring(){if(live)return api("/api/monitoring");const n=demo.preds.length;
+ return{requests:n,fallback_rate:n?demo.preds.filter(p=>p.fallback).length/n:0,review_rate:n?demo.preds.filter(p=>p.needs_review).length/n:0,levels:Object.fromEntries(LABELS.map(l=>[l,demo.preds.filter(p=>p.label===l).length])),alerts:n&&demo.preds.filter(p=>p.fallback).length/n>0.05?["Fallback rate above 5%"]:[]}}
+async function audit(){if(live)return api("/api/audit");await chain;let prev="0".repeat(64),ok=true;
+ for(const e of demo.log){const{hash,...b}=e;if(b.prev!==prev||await sha(JSON.stringify(b))!==hash)ok=false;prev=hash}return{intact:ok,entries:demo.log}}
+
+/* ---------- screens ---------- */
+const views={
+Triage:async()=>`<div class="cols"><form class="card" id="f"><h2>Patient vitals</h2><div class="fields">${FIELDS.map(([k,l,lo,hi])=>`<div><label for="${k}">${l}</label>${hi===1?`<select id="${k}" name="${k}"><option value="0">No</option><option value="1" ${form[k]==1?"selected":""}>Yes</option></select>`:`<input id="${k}" name="${k}" type="number" required min="${lo}" max="${hi}" step="${k==="temp_c"?0.1:1}" value="${form[k]}">`}</div>`).join("")}</div><div class="row"><button>Suggest triage level</button><button type="button" class="alt" id="ex">Load emergency example</button></div></form>
+<div class="card" aria-live="polite"><h2>Suggestion</h2>${result?`<div class="level l${result.level}">${result.label}</div><p>${result.fallback?"Safety rules only. No approved model was available.":`Model ${result.model_version}, confidence ${(result.confidence*100).toFixed(0)}%`}</p>${result.needs_review?'<p class="l1"><b>Clinician review required.</b></p>':""}<p class="mute">${result.rule_reasons.length?"Safety rules triggered: "+result.rule_reasons.join(", "):"No safety rule triggered."}</p>`:'<p class="mute">Enter vitals and select the button. A clinician always makes the final decision.</p>'}
+${live?"":`<p><label><input type="checkbox" id="down" style="width:auto" ${demo.down?"checked":""}> Simulate model outage to test failover</label></p>`}</div></div>`,
+Releases:async()=>{const ms=await getModels();return`<div class="card"><h2>Sign-off</h2><div class="fields"><div><label for="who">Approver name</label><input id="who" autocomplete="off"></div><div><label for="note">Review note or rollback reason</label><input id="note" autocomplete="off"></div>${live?`<div><label for="tok">Approver token</label><input id="tok" type="password" value="${esc(token)}"></div>`:""}</div><div class="row"><button class="alt" id="rb">Roll back production</button></div></div>
+<div class="cols">${ms.map(m=>`<div class="card"><h2>${esc(m.id)} · ${esc(m.status.replace("_"," "))}</h2><p class="mute">Trained by ${esc(m.trained_by)}</p><p class="mono">data ${m.data}<br>model ${m.model}</p><div class="scroll"><table><tr><th>Testing gate</th><th>Value</th><th>Result</th></tr>${Object.entries(m.gates).map(([n,g])=>`<tr><td>${n.replaceAll("_"," ")}<div class="mute">${g.direction} ${g.limit}</div></td><td>${g.value}</td><td class="${g.passed?"pass":"fail"}">${g.passed?"Pass":"Fail"}</td></tr>`).join("")}</table></div><div class="row"><button data-ok="${esc(m.id)}" ${m.status==="candidate"?"":"disabled"}>Approve release</button></div></div>`).join("")||'<p>No models yet. Run the training command in the README.</p>'}</div>`},
+Monitoring:async()=>{const m=await monitoring();return`<div class="card"><h2>Recent requests</h2><table><tr><td>Requests</td><td>${m.requests}</td></tr>${Object.entries(m.levels).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join("")}<tr><td>Fallback rate</td><td>${(m.fallback_rate*100).toFixed(1)}%</td></tr><tr><td>Review rate</td><td>${(m.review_rate*100).toFixed(1)}%</td></tr></table><h2 style="margin-top:16px">Alerts</h2>${m.alerts.map(a=>`<p class="fail">${esc(a)}</p>`).join("")||'<p class="mute">No alerts.</p>'}<p class="mute">${live?"Input drift is checked after 30 requests.":"Latency and input drift are measured only when the Python server is running."}</p></div>`},
+"Audit log":async()=>{const a=await audit();return`<div class="card"><h2>Hash chain: <span class="${a.intact?"pass":"fail"}">${a.intact?"intact":"broken"}</span></h2><div class="scroll"><table><tr><th>Time (UTC)</th><th>Event</th><th>Actor</th><th>Details</th></tr>${[...a.entries].reverse().map(e=>`<tr><td class="mono">${esc(e.time.slice(0,19).replace("T"," "))}</td><td>${esc(e.event)}</td><td>${esc(e.actor)}</td><td class="mono">${esc(JSON.stringify(e.details))}</td></tr>`).join("")}</table></div>${a.entries.length?"":'<p class="mute">Nothing recorded yet.</p>'}</div>`}};
+
+async function render(){$("nav").innerHTML=Object.keys(views).map(t=>`<button role="tab" aria-selected="${t===tab}" data-tab="${t}">${t}</button>`).join("");
+ try{$("main").innerHTML=(message?`<div class="notice" role="status">${esc(message)}</div>`:"")+await views[tab]()}catch(e){$("main").innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
+async function act(fn,done){try{await fn();message=done}catch(e){message=e.message}render()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tab){tab=b.dataset.tab;message="";render()}
+ if(b.id==="ex"){Object.assign(form,{age:67,heart_rate:128,resp_rate:31,systolic_bp:86,spo2:87,temp_c:38.6,pain:8,chest_pain:1,altered_consciousness:0});result=null;render()}
+ const who=()=>[$("#who").value.trim(),$("#note").value.trim()];
+ if(b.dataset.ok){const a=who();token=$("#tok")?.value||"";act(()=>approve(b.dataset.ok,...a),`${b.dataset.ok} is now in production`)}
+ if(b.id==="rb"){const a=who();token=$("#tok")?.value||"";act(()=>rollback(...a),"Rolled back to the previous approved version")}});
+document.addEventListener("change",e=>{if(e.target.id==="down")demo.down=e.target.checked});
+document.addEventListener("submit",e=>{e.preventDefault();for(const[k,v]of new FormData(e.target))form[k]=Number(v);
+ act(async()=>{result=live?await api("/api/predict",form):await demoPredict(form)},"")});
+(async()=>{try{const r=await fetch("/api/health");live=r.ok&&(r.headers.get("content-type")||"").includes("json")}catch{}
+ $("#mode").textContent=live?"Connected to the FastAPI server":"Browser demo: example versions, and changes reset when you reload";
+ if(!live)await record("demo_started","system",{note:"v1 preloaded as the example production model"});render()})();
+</script>
