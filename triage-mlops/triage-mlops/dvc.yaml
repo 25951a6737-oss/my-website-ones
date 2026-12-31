@@ -1,0 +1,11 @@
+stages:
+  data:
+    cmd: python -m triage.data
+    deps: [triage/data.py]
+    outs: [data/triage.csv]
+  train:
+    cmd: python -m triage.train --by ml-engineer
+    deps: [data/triage.csv, triage/train.py, triage/rules.py, triage/contract.py, triage/config.py]
+    outs:
+      - models:
+          persist: true

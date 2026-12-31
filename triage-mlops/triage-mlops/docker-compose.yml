@@ -1,0 +1,11 @@
+services:
+  triage:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      APPROVER_TOKEN: ${APPROVER_TOKEN:?set APPROVER_TOKEN}
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+      - ./tracking:/app/tracking
+      - ./data:/app/data

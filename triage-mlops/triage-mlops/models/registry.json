@@ -1,0 +1,240 @@
+{
+  "versions": {
+    "v1": {
+      "status": "candidate",
+      "trained_by": "ml-engineer",
+      "gates": {
+        "accuracy": {
+          "value": 0.948,
+          "limit": 0.85,
+          "direction": "min",
+          "passed": true
+        },
+        "emergency_recall": {
+          "value": 0.9625,
+          "limit": 0.95,
+          "direction": "min",
+          "passed": true
+        },
+        "under_triage_rate": {
+          "value": 0.0153,
+          "limit": 0.05,
+          "direction": "max",
+          "passed": true
+        },
+        "subgroup_accuracy_gap": {
+          "value": 0.005,
+          "limit": 0.05,
+          "direction": "max",
+          "passed": true
+        }
+      },
+      "lineage": {
+        "data_sha256": "c0c1853e6d7fc27d17a975798765862c26cb21eb9ae53751c423a20f44bf9207",
+        "code_sha256": "39498517dcb4ce29f5b0cbaf61d2e18f20ced7ebbb292d8f8a0eb3c17529070c",
+        "model_sha256": "7ff3c72a77a8dc663d611bb1cb6f731872e3bb36b2029f7a31112832837dbe8f",
+        "mlflow_run_id": "046f1612046946d8bf33ee5041bcc75f",
+        "C": 1.0,
+        "seed": 42,
+        "sklearn": "1.9.1",
+        "python": "3.14.2"
+      },
+      "baseline": {
+        "age": [
+          46.824888888888886,
+          17.12236476281835
+        ],
+        "heart_rate": [
+          93.09044444444444,
+          21.772705848434658
+        ],
+        "resp_rate": [
+          19.084444444444443,
+          5.935601485501716
+        ],
+        "systolic_bp": [
+          116.19155555555555,
+          18.092074399011608
+        ],
+        "spo2": [
+          95.37422222222222,
+          4.2492317148173715
+        ],
+        "temp_c": [
+          37.35346666666667,
+          0.9450560301908265
+        ],
+        "pain": [
+          3.660222222222222,
+          2.4307012287834135
+        ],
+        "chest_pain": [
+          0.1517777777777778,
+          0.35884523054352546
+        ],
+        "altered_consciousness": [
+          0.064,
+          0.24478013595649412
+        ]
+      }
+    },
+    "v2": {
+      "status": "candidate",
+      "trained_by": "ml-engineer",
+      "gates": {
+        "accuracy": {
+          "value": 0.948,
+          "limit": 0.85,
+          "direction": "min",
+          "passed": true
+        },
+        "emergency_recall": {
+          "value": 0.9625,
+          "limit": 0.95,
+          "direction": "min",
+          "passed": true
+        },
+        "under_triage_rate": {
+          "value": 0.0167,
+          "limit": 0.05,
+          "direction": "max",
+          "passed": true
+        },
+        "subgroup_accuracy_gap": {
+          "value": 0.0077,
+          "limit": 0.05,
+          "direction": "max",
+          "passed": true
+        }
+      },
+      "lineage": {
+        "data_sha256": "c0c1853e6d7fc27d17a975798765862c26cb21eb9ae53751c423a20f44bf9207",
+        "code_sha256": "39498517dcb4ce29f5b0cbaf61d2e18f20ced7ebbb292d8f8a0eb3c17529070c",
+        "model_sha256": "affb16f3f8af00cf92b9da1681f3e195e7f5ee8d472b38140d18294fc11f83bc",
+        "mlflow_run_id": "29475a3384d44be4b046c84fcb955fe5",
+        "C": 0.3,
+        "seed": 42,
+        "sklearn": "1.9.1",
+        "python": "3.14.2"
+      },
+      "baseline": {
+        "age": [
+          46.824888888888886,
+          17.12236476281835
+        ],
+        "heart_rate": [
+          93.09044444444444,
+          21.772705848434658
+        ],
+        "resp_rate": [
+          19.084444444444443,
+          5.935601485501716
+        ],
+        "systolic_bp": [
+          116.19155555555555,
+          18.092074399011608
+        ],
+        "spo2": [
+          95.37422222222222,
+          4.2492317148173715
+        ],
+        "temp_c": [
+          37.35346666666667,
+          0.9450560301908265
+        ],
+        "pain": [
+          3.660222222222222,
+          2.4307012287834135
+        ],
+        "chest_pain": [
+          0.1517777777777778,
+          0.35884523054352546
+        ],
+        "altered_consciousness": [
+          0.064,
+          0.24478013595649412
+        ]
+      }
+    },
+    "v3": {
+      "status": "rejected",
+      "trained_by": "ml-engineer",
+      "gates": {
+        "accuracy": {
+          "value": 0.9073,
+          "limit": 0.85,
+          "direction": "min",
+          "passed": true
+        },
+        "emergency_recall": {
+          "value": 0.9352,
+          "limit": 0.95,
+          "direction": "min",
+          "passed": false
+        },
+        "under_triage_rate": {
+          "value": 0.0653,
+          "limit": 0.05,
+          "direction": "max",
+          "passed": false
+        },
+        "subgroup_accuracy_gap": {
+          "value": 0.0165,
+          "limit": 0.05,
+          "direction": "max",
+          "passed": true
+        }
+      },
+      "lineage": {
+        "data_sha256": "c0c1853e6d7fc27d17a975798765862c26cb21eb9ae53751c423a20f44bf9207",
+        "code_sha256": "39498517dcb4ce29f5b0cbaf61d2e18f20ced7ebbb292d8f8a0eb3c17529070c",
+        "model_sha256": "47f08a00dc445d99586a40d0afa0301ea73e601de0e95774e50be3b61fb4dc8c",
+        "mlflow_run_id": "3f5de5ee08d54601a22deacb79195d59",
+        "C": 0.0003,
+        "seed": 42,
+        "sklearn": "1.9.1",
+        "python": "3.14.2"
+      },
+      "baseline": {
+        "age": [
+          46.824888888888886,
+          17.12236476281835
+        ],
+        "heart_rate": [
+          93.09044444444444,
+          21.772705848434658
+        ],
+        "resp_rate": [
+          19.084444444444443,
+          5.935601485501716
+        ],
+        "systolic_bp": [
+          116.19155555555555,
+          18.092074399011608
+        ],
+        "spo2": [
+          95.37422222222222,
+          4.2492317148173715
+        ],
+        "temp_c": [
+          37.35346666666667,
+          0.9450560301908265
+        ],
+        "pain": [
+          3.660222222222222,
+          2.4307012287834135
+        ],
+        "chest_pain": [
+          0.1517777777777778,
+          0.35884523054352546
+        ],
+        "altered_consciousness": [
+          0.064,
+          0.24478013595649412
+        ]
+      }
+    }
+  },
+  "production": null,
+  "history": []
+}
